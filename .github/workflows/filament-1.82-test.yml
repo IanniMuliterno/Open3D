@@ -19,9 +19,15 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-17 libc++-17-dev libc++abi-17-dev \
-            cmake ninja-build libglu1-mesa-dev libxi-dev libxcomposite-dev \
-            libxxf86vm-dev g++ git curl
+          sudo apt-get install -y gnupg cmake ninja-build \
+            libglu1-mesa-dev libxi-dev libxcomposite-dev libxxf86vm-dev \
+            g++ git curl
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | \
+            sudo gpg --dearmor -o /usr/share/keyrings/llvm-archive-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/llvm-archive-keyring.gpg] http://apt.llvm.org/jammy/ llvm-toolchain-jammy-17 main" | \
+            sudo tee /etc/apt/sources.list.d/llvm.list
+          sudo apt-get update
+          sudo apt-get install -y clang-17 libc++-17-dev libc++abi-17-dev
 
       - name: Configure standalone Filament builder
         run: |

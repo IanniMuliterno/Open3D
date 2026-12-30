@@ -2,9 +2,6 @@ name: Build patched Filament 1.82 test archive
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - test/filament-1.82-open3d-test1
 
 permissions:
   contents: read

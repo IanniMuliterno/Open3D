@@ -1,0 +1,75 @@
+name: Preflight Open3D Filament 1.82 configure
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7eef6c38994429c76d774ae2c33f43ecac31ff24
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-venv python3-pip python3-dev \
+            ninja-build git curl libglu1-mesa-dev libegl1-mesa-dev \
+            libgl1-mesa-dev libx11-dev libxrandr-dev libxi-dev \
+            libxinerama-dev libxcursor-dev libxext-dev \
+            libusb-1.0-0-dev libpng-dev
+
+      - name: Install CMake 3.31.6
+        run: |
+          python3 -m venv /opt/cmake-venv
+          /opt/cmake-venv/bin/pip install --no-cache-dir cmake==3.31.6
+          /opt/cmake-venv/bin/cmake --version
+
+      - name: Download and verify Filament archive
+        run: |
+          curl -fsSL \
+            https://github.com/IanniMuliterno/Open3D/releases/download/filament-v1.82.0-open3d-test1/filament-v1.82.0-linux-22.04-x86_64.tgz \
+            -o "$RUNNER_TEMP/filament-v1.82.0-linux-22.04-x86_64.tgz"
+          echo "cef3f26eeb7e7794ce0ed33e54f08d0d1361cbe94b0bb848673c3ab94361563a  $RUNNER_TEMP/filament-v1.82.0-linux-22.04-x86_64.tgz" | \
+            sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/filament-1.82"
+          tar -xzf "$RUNNER_TEMP/filament-v1.82.0-linux-22.04-x86_64.tgz" \
+            -C "$RUNNER_TEMP/filament-1.82"
+
+      - name: Configure only
+        run: |
+          set -o pipefail
+          /opt/cmake-venv/bin/cmake -S "$GITHUB_WORKSPACE" \
+            -B "$RUNNER_TEMP/open3d-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_FILAMENT_FROM_SOURCE=OFF \
+            -DFILAMENT_PRECOMPILED_ROOT="$RUNNER_TEMP/filament-1.82" \
+            -DFILAMENT_VULKAN_EXTERNAL_IMAGE_IMPORT=ON \
+            -DFILAMENT_USE_STATIC_LIBCXX_STDABI=ON \
+            -DBUILD_GUI=ON \
+            -DBUILD_PYTHON_MODULE=ON \
+            -DBUILD_UNIT_TESTS=ON \
+            -DBUILD_EXAMPLES=OFF \
+            -DBUILD_BENCHMARKS=OFF \
+            -DBUILD_WEBRTC=OFF \
+            -DBUILD_CUDA_MODULE=OFF \
+            -DBUILD_TENSORFLOW_OPS=OFF \
+            -DBUILD_PYTORCH_OPS=OFF \
+            -DWITH_UV_ATLAS=OFF \
+            -DPython3_EXECUTABLE=/usr/bin/python3 \
+            2>&1 | tee "$RUNNER_TEMP/preflight.log"
+          exit ${PIPESTATUS[0]}
+
+      - name: Upload preflight log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preflight-log
+          path: ${{ runner.temp }}/preflight.log
+          if-no-files-found: warn
+          retention-days: 7

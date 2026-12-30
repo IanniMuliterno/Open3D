@@ -25,7 +25,7 @@ jobs:
             ninja-build git curl libglu1-mesa-dev libegl1-mesa-dev \
             libgl1-mesa-dev libx11-dev libxrandr-dev libxi-dev \
             libxinerama-dev libxcursor-dev libxext-dev \
-            libusb-1.0-0-dev libpng-dev
+            libusb-1.0-0-dev libpng-dev glslang-tools
 
       - name: Install CMake 3.31.6
         run: |

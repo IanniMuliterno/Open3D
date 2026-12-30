@@ -59,8 +59,8 @@ set(filament_LIBRARIES
         zstd
 )
 
-set(FILAMENT_VER "v1.76.0")
-set(FILAMENT_VER_HASH "8cee7aa7aee72d2a62b5a1b3871d9f6d9e276e982fc4917960ac1da5c5b425dc")
+set(FILAMENT_VER "v1.82.0")
+set(FILAMENT_VER_HASH "820ee29627ea4f196e0e9fe92c907bc8f8df7d556f5e5596e1219dc17a84da67")
 
 # Locate byproducts
 set(lib_dir lib)

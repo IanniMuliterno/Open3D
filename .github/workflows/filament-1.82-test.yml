@@ -1,0 +1,86 @@
+name: Build patched Filament 1.82 test archive
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - test/filament-1.82-open3d-test1
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-17 libc++-17-dev libc++abi-17-dev \
+            cmake ninja-build libglu1-mesa-dev libxi-dev libxcomposite-dev \
+            libxxf86vm-dev g++ git curl
+
+      - name: Configure standalone Filament builder
+        run: |
+          cmake -S ci/filament-test -B build-filament -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=clang-17 \
+            -DCMAKE_CXX_COMPILER=clang++-17
+
+      - name: Build patched Filament
+        run: cmake --build build-filament --target ext_filament --parallel 2
+
+      - name: Build libc++stdabi
+        run: |
+          WORK_DIR="$GITHUB_WORKSPACE/build-libcxx-stdabi" \
+            bash 3rdparty/filament/build_libcxx_stdabi_linux.sh
+          cp build-libcxx-stdabi/install/lib/libc++stdabi.a \
+            build-filament/filament-binaries/lib/x86_64/
+
+      - name: Verify and package archive
+        run: |
+          set -euo pipefail
+          ROOT=build-filament/filament-binaries
+          cp LICENSE "$ROOT/LICENSE"
+          test -f "$ROOT/include/filament/Engine.h"
+          test -x "$ROOT/bin/matc"
+          test -f "$ROOT/LICENSE"
+          test -f "$ROOT/lib/x86_64/libc++stdabi.a"
+          for lib in filameshio filament filaflat filabridge geometry backend \
+            bluegl bluevk ibl image ktxreader meshoptimizer smol-v utils zstd \
+            shaders c++stdabi; do
+            test -f "$ROOT/lib/x86_64/lib${lib}.a" || {
+              echo "Missing library: $lib" >&2
+              exit 1
+            }
+          done
+          if nm -A --defined-only "$ROOT/lib/x86_64/libc++stdabi.a" | \
+            grep -Eq ' (__cxa_|_Unwind_)'; then
+            echo "libc++stdabi.a exports exception or unwinder symbols" >&2
+            exit 1
+          fi
+          mkdir -p dist
+          tar -C "$ROOT" -czf \
+            dist/filament-v1.82.0-linux-22.04-x86_64.tgz .
+          tar -tzf dist/filament-v1.82.0-linux-22.04-x86_64.tgz | \
+            grep -q '^./include/filament/Engine.h$'
+          tar -tzf dist/filament-v1.82.0-linux-22.04-x86_64.tgz | \
+            grep -q '^./bin/matc$'
+          tar -tzf dist/filament-v1.82.0-linux-22.04-x86_64.tgz | \
+            grep -q '^./lib/x86_64/libc++stdabi.a$'
+          cd dist
+          sha256sum filament-v1.82.0-linux-22.04-x86_64.tgz > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload test archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: filament-v1.82.0-linux-22.04-x86_64
+          path: |
+            dist/filament-v1.82.0-linux-22.04-x86_64.tgz
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7

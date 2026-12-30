@@ -2,6 +2,9 @@ name: Preflight Open3D Filament 1.82 configure
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - test/filament-1.82-open3d-test1
 
 permissions:
   contents: read

@@ -71,12 +71,11 @@ jobs:
           mkdir -p dist
           tar -C "$ROOT" -czf \
             dist/filament-v1.82.0-linux-22.04-x86_64.tgz .
-          tar -tzf dist/filament-v1.82.0-linux-22.04-x86_64.tgz | \
-            grep -q '^./include/filament/Engine.h$'
-          tar -tzf dist/filament-v1.82.0-linux-22.04-x86_64.tgz | \
-            grep -q '^./bin/matc$'
-          tar -tzf dist/filament-v1.82.0-linux-22.04-x86_64.tgz | \
-            grep -q '^./lib/x86_64/libc++stdabi.a$'
+          tar -tzf dist/filament-v1.82.0-linux-22.04-x86_64.tgz \
+            > dist/contents.txt
+          grep -q '^./include/filament/Engine.h$' dist/contents.txt
+          grep -q '^./bin/matc$' dist/contents.txt
+          grep -q '^./lib/x86_64/libc++stdabi.a$' dist/contents.txt
           cd dist
           sha256sum filament-v1.82.0-linux-22.04-x86_64.tgz > SHA256SUMS
           cat SHA256SUMS
